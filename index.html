@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Code Runner - HTML, JS, CSS, C, C++ 실행기</title>
+<meta name="description" content="HTML, JavaScript, CSS, C, C++ 코드를 쓰고 전체화면으로 바로 실행하세요.">
+<meta name="theme-color" content="#171b26">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Code Runner">
+<meta property="og:description" content="HTML, JS, CSS, C, C++ 온라인 실행기">
+<!-- 아래 주소를 실제 배포 주소로 바꾸세요 -->
+<meta property="og:image" content="https://YOUR_ID.github.io/YOUR_REPO/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/lint/lint.min.css">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:#141821;color:#e4e7ef;font:15px/1.4 system-ui,-apple-system,"Segoe UI","Noto Sans KR",sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#171b26;border-bottom:1px solid #272d3d}
+h1{margin:0;font-size:16px;font-weight:700;letter-spacing:-.01em}
+select,button{font:inherit;color:inherit;border:1px solid #343c52;border-radius:8px;background:#222839;padding:8px 12px;min-height:38px}
+select{margin-left:auto}
+#go{background:#4f7cff;border-color:#4f7cff;color:#fff;font-weight:700}
+:focus-visible{outline:2px solid #8fb0ff;outline-offset:2px}
+#ed{flex:1;min-height:0;position:relative}
+.CodeMirror{position:absolute;inset:0;height:auto;font:14px/1.55 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.cm-s-dracula.CodeMirror,.cm-s-dracula .CodeMirror-gutters{background:#141821!important}
+#sin{display:block;width:100%;border:0;border-top:1px solid #272d3d;background:#171b26;color:inherit;font:14px ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;resize:none}
+#ov{position:fixed;inset:0;z-index:10;background:#000}
+#fr{display:block;width:100%;height:100%;border:0;background:#fff}
+#term{margin:0;height:100%;overflow:auto;padding:20px 16px;color:#cfe8d5;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+#x{position:absolute;z-index:2;top:max(10px,env(safe-area-inset-top));right:10px;width:36px;height:36px;min-height:0;padding:0;border-radius:50%;background:#000a;color:#fff;border-color:#fff4}
+@media(max-width:480px){h1{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <img src="favicon.svg" alt="" width="28" height="28">
+  <h1>Code Runner</h1>
+  <select id="lang" aria-label="언어">
+    <option value="html">HTML</option>
+    <option value="js">JavaScript</option>
+    <option value="css">CSS</option>
+    <option value="c">C</option>
+    <option value="cpp">C++</option>
+  </select>
+  <button id="go">▶ 실행</button>
+</header>
+<div id="ed"></div>
+<textarea id="sin" rows="2" placeholder="프로그램 입력(stdin): scanf, cin 등에 전달됩니다" hidden></textarea>
+<div id="ov" hidden>
+  <button id="x" aria-label="닫기">✕</button>
+  <iframe id="fr" sandbox="allow-scripts allow-modals allow-forms allow-popups allow-pointer-lock allow-downloads" title="실행 결과"></iframe>
+  <pre id="term" hidden></pre>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/lint/lint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/xml-fold.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closetag.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/acorn@8.14.0/dist/acorn.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/csslint@1.0.5/dist/csslint.js"></script>
+<script>
+(()=>{
+const $=i=>document.getElementById(i),
+sel=$('lang'),ov=$('ov'),fr=$('fr'),tm=$('term'),sin=$('sin'),
+S={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}},
+T={
+html:`<!doctype html>
+<html>
+<body>
+  <h1>안녕하세요 👋</h1>
+  <button onclick="alert('클릭!')">눌러보기</button>
+</body>
+</html>`,
+js:`console.log("Hello, JavaScript!");
+for (let i = 1; i <= 3; i++) console.log("i =", i);`,
+css:`body { font-family: sans-serif; padding: 24px; }
+h1 { color: tomato; }
+.box { padding: 16px; border-radius: 12px; background: #def; }`,
+c:`#include <stdio.h>
+
+int main(void) {
+  printf("Hello, C!\\n");
+  return 0;
+}`,
+cpp:`#include <iostream>
+
+int main() {
+  std::cout << "Hello, C++!" << std::endl;
+  return 0;
+}`},
+M={html:'htmlmixed',js:'javascript',css:'css',c:'text/x-csrc',cpp:'text/x-c++src'},
+SAMPLE='<h1>제목 Heading</h1><p>본문 <a href="#">링크</a> <b>굵게</b> <code>code</code></p><button>버튼</button> <input placeholder="input"><ul><li>하나</li><li>둘</li></ul><div class="box">.box</div><div id="app">#app</div>',
+JS=c=>'<body style="margin:0;background:#0d1017;color:#e4e7ef"><pre id=o style="margin:0;padding:16px;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word"></pre><script>(()=>{const o=document.getElementById("o"),f=x=>{if(typeof x=="string")return x;try{return JSON.stringify(x,null,2)}catch{return String(x)}},p=(k,a)=>{const s=document.createElement("span");s.style.color=k;s.textContent=a.map(f).join(" ")+"\\n";o.append(s)};console.log=console.info=(...a)=>p("#e4e7ef",a);console.warn=(...a)=>p("#ffd27a",a);console.error=(...a)=>p("#ff8a8a",a);addEventListener("error",e=>p("#ff8a8a",[e.message+" (줄 "+e.lineno+")"]));addEventListener("unhandledrejection",e=>p("#ff8a8a",["Promise 오류: "+e.reason]))})()<\/script><script>'+c.replace(/<\/script/gi,'<\\/script')+'<\/script>',
+wl=s=>(/^[\w$-]+/.exec(s)||[''])[0].length;
+let cerr=[],cl=null,cur='html';
+
+/* ---------- 문법 검사 (빨간 밑줄) ---------- */
+function cLint(t,add){
+  const st=[],P={')':'(',']':'[','}':'{'};
+  for(let i=0;i<t.length;i++){
+    const c=t[i],d=t[i+1];
+    if(c=='/'&&d=='/'){while(i<t.length&&t[i]!='\n')i++}
+    else if(c=='/'&&d=='*'){const e=t.indexOf('*/',i+2);if(e<0){add(i,2,'주석이 닫히지 않았습니다');return}i=e+1}
+    else if(c=='"'||c=="'"){let j=i+1;while(j<t.length&&t[j]!=c&&t[j]!='\n')j+=t[j]=='\\'?2:1;if(t[j]!=c)add(i,1,'따옴표가 닫히지 않았습니다');i=j}
+    else if('([{'.includes(c))st.push([c,i]);
+    else if(P[c]){const s=st.pop();if(!s||s[0]!=P[c])add(i,1,`짝이 맞지 않는 '${c}'입니다`)}
+  }
+  st.forEach(([c,i])=>add(i,1,`'${c}'을 닫는 괄호가 없습니다`));
+}
+function htmlLint(t,add,js){
+  const re=/<!\-\-[\s\S]*?\-\->|<(\/?)([a-zA-Z][\w:-]*)[^>]*>/g,
+  V=/^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/,
+  O=/^(p|li|dt|dd|tr|td|th|thead|tbody|tfoot|option|html|head|body|colgroup)$/,
+  lc=t.toLowerCase(),st=[];let m;
+  while(m=re.exec(t)){
+    const n=(m[2]||'').toLowerCase();if(!n)continue;
+    if(m[1]){
+      const i=st.map(s=>s.n).lastIndexOf(n);
+      if(i<0){if(!O.test(n))add(m.index,m[0].length,`여는 태그가 없는 </${n}>입니다`)}
+      else{st.splice(i+1).forEach(s=>add(s.i,s.l,`<${s.n}> 태그가 닫히지 않았습니다`));st.pop()}
+    }else if(!V.test(n)&&!O.test(n)&&!/\/>$/.test(m[0])){
+      st.push({n,i:m.index,l:m[0].length});
+      if(n=='script'||n=='style'){
+        const e=lc.indexOf('</'+n,re.lastIndex);
+        if(e>=0){
+          if(n=='script'){const ty=/type\s*=\s*["']?([^"'\s>]+)/i.exec(m[0]);if(!ty||/module|javascript/i.test(ty[1]))js(t.slice(re.lastIndex,e),re.lastIndex,ty&&/module/i.test(ty[1]))}
+          re.lastIndex=e;
+        }
+      }
+    }
+  }
+  st.forEach(s=>add(s.i,s.l,`<${s.n}> 태그가 닫히지 않았습니다`));
+}
+function lint(t,_,cm){
+  const L=sel.value,out=[],
+  add=(i,n,m)=>{const f=cm.posFromIndex(i),ln=cm.getLine(f.line)||'';if(ln&&f.ch>=ln.length)f.ch=ln.length-1;out.push({from:f,to:{line:f.line,ch:f.ch+Math.max(1,n)},message:m,severity:'error'})},
+  js=(c,b,mod)=>{if(!window.acorn)return;try{acorn.parse(c,{ecmaVersion:'latest',allowReturnOutsideFunction:true,sourceType:mod?'module':'script'})}catch(e){if(e.pos!=null)add(b+e.pos,wl(c.slice(e.pos)),e.message.replace(/ \(\d+:\d+\)$/,''))}};
+  if(L=='js')js(t,0);
+  else if(L=='html')htmlLint(t,add,js);
+  else if(L=='css'){if(window.CSSLint)CSSLint.verify(t,{}).messages.forEach(m=>{if(m.type=='error'&&m.line){const p={line:m.line-1,ch:Math.max(0,m.col-1)};add(cm.indexFromPos(p),wl((cm.getLine(p.line)||'').slice(p.ch)),m.message)}})}
+  else{cLint(t,add);cerr.forEach(e=>add(cm.indexFromPos({line:e.l,ch:e.c}),wl((cm.getLine(e.l)||'').slice(e.c)),e.m))}
+  return out;
+}
+
+/* ---------- 에디터 ---------- */
+const cm=CodeMirror($('ed'),{theme:'dracula',lineNumbers:true,tabSize:2,indentUnit:2,autoCloseBrackets:true,autoCloseTags:true,matchBrackets:true,gutters:['CodeMirror-lint-markers'],lint:{getAnnotations:lint,delay:300},extraKeys:{Tab:c=>c.execCommand('insertSoftTab'),'Ctrl-Enter':runCode,'Cmd-Enter':runCode}});
+function load(l){cur=l;sel.value=l;cm.setOption('mode',M[l]);sin.hidden=!(l=='c'||l=='cpp');cm.setValue(S.get('rn:'+l)??T[l]);S.set('rn:lang',l);cm.refresh()}
+cm.on('change',()=>{cerr=[];S.set('rn:'+cur,cm.getValue())});
+sel.onchange=()=>load(sel.value);
+
+/* ---------- 전체화면 실행 ---------- */
+function runCode(){
+  const L=sel.value,c=cm.getValue(),nat=L=='c'||L=='cpp';
+  ov.hidden=false;
+  try{const p=ov.requestFullscreen&&ov.requestFullscreen();p&&p.catch&&p.catch(()=>{})}catch{}
+  fr.hidden=nat;tm.hidden=!nat;
+  if(nat)return exec(L,c);
+  fr.srcdoc=L=='html'?c:L=='css'?`<style>${c}</style>${SAMPLE}`:JS(c);
+}
+async function exec(L,code){
+  const say=(s,c='')=>{tm.textContent=s;tm.style.color=c};
+  say('컴파일하고 실행하는 중…');
+  try{
+    if(!cl)cl=await(await fetch('https://wandbox.org/api/list.json')).json();
+    const w=L=='c'?'C':'C++',cp=(cl.find(x=>x.language==w&&/^gcc-head/.test(x.name))||cl.find(x=>x.language==w)).name,
+    r=await(await fetch('https://wandbox.org/api/compile.json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({compiler:cp,code,stdin:sin.value})})).json(),
+    msg=r.compiler_message||'';
+    cerr=[...msg.matchAll(/prog\.\w+:(\d+):(\d+): (?:fatal )?error: (.*)/g)].map(m=>({l:m[1]-1,c:m[2]-1,m:m[3]}));
+    cm.performLint();
+    const bad=cerr.length||(+r.status&&!r.program_message&&r.compiler_error);
+    say(bad?msg:(r.program_message||'(출력 없음)')+(+r.status?`\n\n[종료 코드 ${r.status}]`:''),bad?'#ff8a8a':'');
+  }catch(e){say('실행 서버(Wandbox)에 연결하지 못했습니다.\n인터넷 연결을 확인한 뒤 다시 실행해 주세요.\n\n'+e.message,'#ff8a8a')}
+}
+function close(){ov.hidden=true;fr.srcdoc='';if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}
+$('x').onclick=close;
+$('go').onclick=runCode;
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)close()});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!ov.hidden)close()});
+load(S.get('rn:lang')||'html');
+})();
+</script>
+</body>
+</html>
