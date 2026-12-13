@@ -27,14 +27,16 @@ select{min-width:112px;max-width:45%;height:48px;padding:0 13px;border:1px solid
 #editor{flex:1;min-width:0;height:100%;resize:none;border:0;outline:0;background:transparent;color:#e4e9f5;padding:10px 14px 24px 8px;font:14px/1.8 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;overflow:auto;tab-size:2;caret-color:#77aaff}
 #editor::placeholder{color:#596276}
 .status{min-height:30px;padding:7px 13px;background:#1c202c;border-top:1px solid #303442;color:#aab3c5;font-size:12px}
-.bottom{height:42%;min-height:180px;display:flex;flex-direction:column;border-top:1px solid #394052;background:#202331}
-.bottom-head{height:43px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 13px;font-size:14px;font-weight:700}
+.bottom{display:none;position:fixed;inset:0;z-index:10;flex-direction:column;background:#202331}
+.bottom.open{display:flex}
+.bottom-head{height:52px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 13px;font-size:14px;font-weight:700}
 .bottom-actions{display:flex;gap:7px}
-.small-btn{border:0;border-radius:7px;padding:6px 9px;background:#3b4357;color:#e8edf8;font-size:12px}
+.small-btn{border:0;border-radius:7px;padding:9px 11px;background:#3b4357;color:#e8edf8;font-size:12px}
+.small-btn.close{background:#347cf6;color:white;font-weight:700}
 #preview{width:100%;height:100%;flex:1;border:0;background:white}
 #console{display:none;max-height:90px;overflow:auto;padding:8px 12px;background:#10131b;color:#8fe0a8;font:12px/1.5 monospace;white-space:pre-wrap}
 #notice{padding:7px 12px;color:#e6bd73;font-size:12px;background:#1c202c;min-height:27px}
-@media(max-height:650px){.topbar{height:60px;min-height:60px}.brand-icon{width:44px;height:44px}.run-btn,select{height:42px}.bottom{height:38%}}
+@media(max-height:650px){.topbar{height:60px;min-height:60px}.brand-icon{width:44px;height:44px}.run-btn,select{height:42px}}
 </style>
 </head>
 <body>
@@ -65,12 +67,13 @@ select{min-width:112px;max-width:45%;height:48px;padding:0 13px;border:1px solid
   </main>
   <div class="status" id="status">준비 완료 · 코드는 이 기기에 자동 저장됩니다.</div>
 
-  <section class="bottom">
+  <section class="bottom" id="result">
     <div class="bottom-head">
       <span>실행 결과</span>
       <div class="bottom-actions">
         <button class="small-btn" id="consoleBtn">콘솔</button>
         <button class="small-btn" id="clearResultBtn">결과 지우기</button>
+        <button class="small-btn close" id="closeResultBtn">닫기</button>
       </div>
     </div>
     <div id="console"></div>
@@ -105,6 +108,7 @@ function run(){
  const code=editor.value, lang=language.value;
  consoleBox.textContent="";
  if(!code.trim()){notice.textContent="실행할 코드가 없습니다.";return;}
+ $("result").classList.add("open");editor.blur();
  if(lang==="html"){preview.srcdoc=code;notice.textContent="HTML 실행 완료";}
  else if(lang==="javascript"){
   const safe=code.replace(/<\/script/gi,"<\\/script");
@@ -118,8 +122,8 @@ function run(){
   preview.srcdoc='<!doctype html><html><head><style>'+code.replace(/<\/style/gi,"<\\/style")+'</style></head><body><h1>Runner CSS 미리보기</h1><div class="card">CSS 스타일 테스트</div><button>버튼 예시</button></body></html>';
   notice.textContent="CSS 미리보기 완료";
  }else{
-  preview.srcdoc="";
   notice.textContent=lang.toUpperCase()+"는 브라우저만으로 실행할 수 없습니다. 별도 컴파일러 연결이 필요합니다.";
+  preview.srcdoc='<p style="font:16px sans-serif;padding:16px">'+notice.textContent+'</p>';
  }
  status.textContent="마지막 실행: "+new Date().toLocaleTimeString("ko-KR");
 }
@@ -141,6 +145,7 @@ $("clearAllBtn").onclick=()=>{
  editor.focus();
 };
 $("clearResultBtn").onclick=()=>{preview.srcdoc="";consoleBox.textContent="";notice.textContent="실행 결과를 지웠습니다."};
+$("closeResultBtn").onclick=()=>{$("result").classList.remove("open");preview.srcdoc="";};
 $("consoleBtn").onclick=()=>{consoleBox.style.display=consoleBox.style.display==="block"?"none":"block"};
 function download(name,content,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 $("downloadCodeBtn").onclick=()=>{const ext={html:"html",javascript:"js",css:"css",c:"c",cpp:"cpp"}[language.value];download("runner-code."+ext,editor.value,"text/plain");notice.textContent="코드 파일 다운로드를 시작했습니다."};
