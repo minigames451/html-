@@ -1,0 +1,166 @@
+<html lang="ko"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#171923">
+<title>Runner</title>
+<style>
+:root{color-scheme:dark;--bg:#171923;--panel:#202331;--line:#303546;--text:#eef1f8;--muted:#8790a3;--blue:#347cf6;--green:#2ea968;--red:#e6535d}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Arial,"Noto Sans KR",sans-serif}
+.app{height:100dvh;display:flex;flex-direction:column}
+.topbar{height:72px;min-height:72px;display:flex;align-items:center;gap:12px;padding:0 14px;background:#191c27;border-bottom:1px solid #303442}
+.brand-icon{width:52px;height:52px;flex:none;border:0;border-radius:12px;background:linear-gradient(145deg,#35b7ff,#1680ec);display:grid;place-items:center;box-shadow:0 3px 12px #0879db44}
+.brand-icon svg{width:27px;height:27px;fill:white;margin-left:3px}
+.spacer{flex:1}
+select{min-width:112px;max-width:45%;height:48px;padding:0 13px;border:1px solid #394155;border-radius:13px;background:#252a39;color:#f4f6fb;font-size:16px;outline:none}
+.run-btn{height:48px;padding:0 17px;border:0;border-radius:13px;background:#5578f6;color:white;font-weight:700;font-size:17px;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.run-btn svg{width:18px;height:18px;fill:white}
+.tools{display:flex;gap:8px;padding:10px 12px;background:#191c27;border-bottom:1px solid #303442;overflow-x:auto}
+.tool-btn{border:0;border-radius:9px;padding:10px 13px;color:white;background:#343b4d;font-size:13px;font-weight:700;white-space:nowrap}
+.tool-btn.danger{background:#b83f4b}
+.tool-btn.primary{background:#347cf6}
+.editor-heading{height:34px;flex:none;padding:9px 14px 5px;color:#9aa4b8;font-size:12px;letter-spacing:.08em}
+.editor-wrap{position:relative;display:flex;flex:1;min-height:130px;background:#171923;overflow:hidden}
+.gutter{width:48px;flex:none;padding:10px 8px 20px 0;text-align:right;color:#657084;font:14px/1.8 monospace;white-space:pre;overflow:hidden;user-select:none}
+#editor{flex:1;min-width:0;height:100%;resize:none;border:0;outline:0;background:transparent;color:#e4e9f5;padding:10px 14px 24px 8px;font:14px/1.8 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;overflow:auto;tab-size:2;caret-color:#77aaff}
+#editor::placeholder{color:#596276}
+.status{min-height:30px;padding:7px 13px;background:#1c202c;border-top:1px solid #303442;color:#aab3c5;font-size:12px}
+.bottom{height:42%;min-height:180px;display:flex;flex-direction:column;border-top:1px solid #394052;background:#202331}
+.bottom-head{height:43px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 13px;font-size:14px;font-weight:700}
+.bottom-actions{display:flex;gap:7px}
+.small-btn{border:0;border-radius:7px;padding:6px 9px;background:#3b4357;color:#e8edf8;font-size:12px}
+#preview{width:100%;height:100%;flex:1;border:0;background:white}
+#console{display:none;max-height:90px;overflow:auto;padding:8px 12px;background:#10131b;color:#8fe0a8;font:12px/1.5 monospace;white-space:pre-wrap}
+#notice{padding:7px 12px;color:#e6bd73;font-size:12px;background:#1c202c;min-height:27px}
+@media(max-height:650px){.topbar{height:60px;min-height:60px}.brand-icon{width:44px;height:44px}.run-btn,select{height:42px}.bottom{height:38%}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <button class="brand-icon" id="runIcon" aria-label="실행" title="실행">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8c0-.8.9-1.3 1.6-.9l12 7.9c.7.5.7 1.5 0 1.9l-12 7.9c-.7.5-1.6 0-1.6-.9V3.8z"></path></svg>
+    </button>
+    <div class="spacer"></div>
+    <select id="language" aria-label="언어 선택">
+      <option value="html">HTML</option><option value="javascript">JavaScript</option><option value="css">CSS</option><option value="c">C</option><option value="cpp">C++</option>
+    </select>
+    <button class="run-btn" id="runBtn"><svg viewBox="0 0 24 24"><path d="M6 3.8c0-.8.9-1.3 1.6-.9l12 7.9c.7.5.7 1.5 0 1.9l-12 7.9c-.7.5-1.6 0-1.6-.9V3.8z"></path></svg>실행</button>
+  </header>
+
+  <nav class="tools">
+    <button class="tool-btn danger" id="clearAllBtn">모두 지우기</button>
+    <button class="tool-btn danger" id="clearBtn">내용 비우기</button>
+    <button class="tool-btn" id="downloadCodeBtn">코드 다운로드</button>
+    <button class="tool-btn" id="downloadAppBtn">앱 다운로드</button>
+    <button class="tool-btn" id="restoreBtn">예제 불러오기</button>
+  </nav>
+
+  <div class="editor-heading">CODE EDITOR</div>
+  <main class="editor-wrap">
+    <div class="gutter" id="gutter">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16</div>
+    <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="코드를 입력하세요..."></textarea>
+  </main>
+  <div class="status" id="status">준비 완료 · 코드는 이 기기에 자동 저장됩니다.</div>
+
+  <section class="bottom">
+    <div class="bottom-head">
+      <span>실행 결과</span>
+      <div class="bottom-actions">
+        <button class="small-btn" id="consoleBtn">콘솔</button>
+        <button class="small-btn" id="clearResultBtn">결과 지우기</button>
+      </div>
+    </div>
+    <div id="console"></div>
+    <iframe id="preview" title="실행 결과" sandbox="allow-scripts"></iframe>
+  </section>
+  <div id="notice">Runner · 모바일 코딩 편집기</div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const editor=$("editor"), language=$("language"), preview=$("preview");
+const gutter=$("gutter"), status=$("status"), notice=$("notice"), consoleBox=$("console");
+const examples={
+ html:'<!DOCTYPE html>\n<html lang="ko">\n<head>\n  <meta charset="UTF-8">\n  <title>내 첫 페이지</title>\n  <style>\n    body { font-family: sans-serif; text-align: center; padding: 40px; }\n    h1 { color: #347cf6; }\n  </style>\n</head>\n<body>\n  <h1>안녕하세요, Runner!</h1>\n  <p>여기서 만든 HTML이 실행됩니다.</p>\n  <button onclick="alert(\'실행 성공!\')">눌러보기</button>\n</body>\n</html>',
+ javascript:'console.log("Hello, Runner!");\nconst message = "JavaScript 실행 성공!";\ndocument.body.innerHTML = `<h1>${message}</h1>`;',
+ css:'body {\n  font-family: sans-serif;\n  background: #eef4ff;\n  text-align: center;\n  padding: 40px;\n}\nh1 { color: #347cf6; }\n.card {\n  background: white;\n  padding: 24px;\n  border-radius: 16px;\n}',
+ c:'#include <stdio.h>\n\nint main(void) {\n    printf("Hello, Runner!\\n");\n    return 0;\n}',
+ cpp:'#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Hello, Runner!" << endl;\n    return 0;\n}'
+};
+function updateGutter(){
+ const count=editor.value.split("\n").length;
+ gutter.textContent=Array.from({length:count},(_,i)=>i+1).join("\n");
+ gutter.scrollTop=editor.scrollTop;
+}
+editor.addEventListener("input",()=>{updateGutter();try{localStorage.setItem("runner-code",editor.value);localStorage.setItem("runner-lang",language.value)}catch(e){};status.textContent="편집 중 · 자동 저장됨"});
+editor.addEventListener("scroll",()=>{gutter.scrollTop=editor.scrollTop});
+editor.addEventListener("keydown",e=>{
+ if(e.key==="Tab"){e.preventDefault();const s=editor.selectionStart,en=editor.selectionEnd;editor.setRangeText("  ",s,en,"end");editor.dispatchEvent(new Event("input"));}
+});
+language.addEventListener("change",()=>{try{localStorage.setItem("runner-lang",language.value)}catch(e){};status.textContent=language.value.toUpperCase()+" 선택됨"});
+function log(text){consoleBox.textContent += (consoleBox.textContent?"\n":"")+text;consoleBox.scrollTop=consoleBox.scrollHeight;}
+function run(){
+ const code=editor.value, lang=language.value;
+ consoleBox.textContent="";
+ if(!code.trim()){notice.textContent="실행할 코드가 없습니다.";return;}
+ if(lang==="html"){preview.srcdoc=code;notice.textContent="HTML 실행 완료";}
+ else if(lang==="javascript"){
+  const safe=code.replace(/<\/script/gi,"<\\/script");
+  preview.srcdoc='<!doctype html><html><body><script>'+
+   'const send=(type,args)=>parent.postMessage({runner:true,type,text:Array.from(args).map(x=>{try{return typeof x==="object"?JSON.stringify(x):String(x)}catch(e){return String(x)}}).join(" ")},"*");'+
+   'console.log=(...a)=>send("log",a);console.error=(...a)=>send("error",a);'+
+   'window.onerror=(m)=>send("error",[m]);try{\n'+safe+'\n}catch(e){send("error",[e.stack||e.message])}'+
+   '<\/script></body></html>';
+  notice.textContent="JavaScript 실행 요청 완료";
+ }else if(lang==="css"){
+  preview.srcdoc='<!doctype html><html><head><style>'+code.replace(/<\/style/gi,"<\\/style")+'</style></head><body><h1>Runner CSS 미리보기</h1><div class="card">CSS 스타일 테스트</div><button>버튼 예시</button></body></html>';
+  notice.textContent="CSS 미리보기 완료";
+ }else{
+  preview.srcdoc="";
+  notice.textContent=lang.toUpperCase()+"는 브라우저만으로 실행할 수 없습니다. 별도 컴파일러 연결이 필요합니다.";
+ }
+ status.textContent="마지막 실행: "+new Date().toLocaleTimeString("ko-KR");
+}
+window.addEventListener("message",e=>{if(e.source!==preview.contentWindow||!e.data||!e.data.runner)return;log((e.data.type==="error"?"오류: ":"")+e.data.text)});
+$("runBtn").onclick=run;$("runIcon").onclick=run;
+$("clearBtn").onclick=()=>{
+ if(!editor.value){notice.textContent="이미 내용이 비어 있습니다.";return;}
+ if(confirm("작성한 내용을 모두 비울까요?")){
+  editor.value="";updateGutter();try{localStorage.removeItem("runner-code")}catch(e){}
+  status.textContent="내용을 비웠습니다.";notice.textContent="편집기가 초기화되었습니다.";editor.focus();
+ }
+};
+$("clearAllBtn").onclick=()=>{
+ if(!confirm("코드, 실행 결과, 콘솔을 모두 지울까요?"))return;
+ editor.value="";updateGutter();
+ preview.srcdoc="";consoleBox.textContent="";
+ try{localStorage.setItem("runner-code","")}catch(e){}
+ status.textContent="모두 지웠습니다.";notice.textContent="코드와 실행 결과를 모두 지웠습니다.";
+ editor.focus();
+};
+$("clearResultBtn").onclick=()=>{preview.srcdoc="";consoleBox.textContent="";notice.textContent="실행 결과를 지웠습니다."};
+$("consoleBtn").onclick=()=>{consoleBox.style.display=consoleBox.style.display==="block"?"none":"block"};
+function download(name,content,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$("downloadCodeBtn").onclick=()=>{const ext={html:"html",javascript:"js",css:"css",c:"c",cpp:"cpp"}[language.value];download("runner-code."+ext,editor.value,"text/plain");notice.textContent="코드 파일 다운로드를 시작했습니다."};
+$("downloadAppBtn").onclick=()=>download("index.html",document.documentElement.outerHTML,"text/html");
+$("restoreBtn").onclick=()=>{if(editor.value&&!confirm("현재 코드를 예제로 바꿀까요?"))return;editor.value=examples[language.value];updateGutter();editor.dispatchEvent(new Event("input"));notice.textContent="예제를 불러왔습니다."};
+try{const saved=localStorage.getItem("runner-code"),lang=localStorage.getItem("runner-lang");if(lang&&examples[lang])language.value=lang;editor.value=saved??examples.html}catch(e){editor.value=examples.html}
+updateGutter();
+</script>
+
+</body></html>
